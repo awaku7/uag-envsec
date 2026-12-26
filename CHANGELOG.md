@@ -4,6 +4,19 @@ All notable changes to `uag-envsec` are documented here.
 
 ## [Unreleased]
 
+## [0.1.3] - 2026-12-26
+
+### Changed
+
+- Wait up to 60 seconds for the OS keyring by default (was 3). A keyring that
+  is slow right after a cold start no longer leaves the caller without its key.
+- `UAGENT_KEYRING_TIMEOUT` accepts up to 300 seconds (was 30).
+
+### Fixed
+
+- The timeout message no longer says that the file backend is used instead:
+  no other key is used after a timeout. It now says what to do.
+
 ## [0.1.2] - 2026-11-24
 
 ### Added

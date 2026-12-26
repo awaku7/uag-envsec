@@ -774,6 +774,31 @@ def test_auto_fails_closed_when_keyring_read_times_out(
     assert not (tmp_path / ".uag" / secret_core.DEFAULT_KEY_FILENAME).exists()
 
 
+@pytest.mark.parametrize(
+    ("configured", "expected"),
+    [(None, 60.0), ("", 60.0), ("soon", 60.0), ("120", 120.0), ("9999", 300.0)],
+)
+def test_keyring_timeout_default_and_limit(
+    monkeypatch, configured: str | None, expected: float
+) -> None:
+    if configured is None:
+        monkeypatch.delenv("UAGENT_KEYRING_TIMEOUT", raising=False)
+    else:
+        monkeypatch.setenv("UAGENT_KEYRING_TIMEOUT", configured)
+    assert secret_core._keyring_timeout() == expected
+
+
+def test_timeout_message_does_not_promise_another_key(monkeypatch) -> None:
+    monkeypatch.setattr(secret_core, "_KEYRING_TIMED_OUT", False)
+    monkeypatch.setenv("UAGENT_KEYRING_TIMEOUT", "0.1")
+    with pytest.raises(TimeoutError, match="within 0.1 seconds") as first:
+        secret_core._call_keyring(time.sleep, 1)
+    assert "no other key was used" in str(first.value)
+    assert "UAGENT_KEYRING_TIMEOUT" in str(first.value)
+    with pytest.raises(TimeoutError, match="not tried again"):
+        secret_core._call_keyring(time.sleep, 0)
+
+
 def test_auto_fails_closed_when_keyring_write_times_out(
     monkeypatch, tmp_path: Path
 ) -> None:

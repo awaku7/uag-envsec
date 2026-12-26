@@ -24,7 +24,10 @@ DEFAULT_KEY_FILENAME: Final[str] = "uag_envsec_key"
 DEFAULT_SEC_SUFFIX: Final[str] = ".sec"
 KEYRING_SERVICE: Final[str] = "uag-envsec"
 KEYRING_USERNAME: Final[str] = "master-key"
-KEYRING_TIMEOUT_SECONDS: Final[float] = 3.0
+# A desktop keyring can take tens of seconds to answer right after a cold
+# start, and giving up means the caller runs without its secrets.
+KEYRING_TIMEOUT_SECONDS: Final[float] = 60.0
+MAX_KEYRING_TIMEOUT_SECONDS: Final[float] = 300.0
 LEGACY_FORMAT_VERSION: Final[int] = 0
 CURRENT_FORMAT_VERSION: Final[int] = 1
 _VERSIONED_CIPHERTEXT_PREFIX: Final[str] = "uag-envsec:v"
@@ -73,7 +76,7 @@ def _keyring_timeout() -> float:
         value = float(raw) if raw.strip() else KEYRING_TIMEOUT_SECONDS
     except ValueError:
         value = KEYRING_TIMEOUT_SECONDS
-    return min(max(value, 0.1), 30.0)
+    return min(max(value, 0.1), MAX_KEYRING_TIMEOUT_SECONDS)
 
 
 def _call_keyring(method, *args):
@@ -82,11 +85,13 @@ def _call_keyring(method, *args):
     ``secretstorage`` may wait for a D-Bus prompt forever when no desktop
     secret-service agent is running (a common situation over SSH or on a
     headless Raspberry Pi). The keyring API is synchronous, so run the call
-    in a daemon thread and abandon it after a short, configurable timeout.
+    in a daemon thread and abandon it after a configurable timeout.
     """
     global _KEYRING_TIMED_OUT
     if _KEYRING_TIMED_OUT:
-        raise TimeoutError("OS keyring is unavailable after a previous timeout")
+        raise TimeoutError(
+            "OS keyring did not answer earlier and is not tried again in this process"
+        )
     result: dict[str, object] = {}
     completed = threading.Event()
 
@@ -100,10 +105,13 @@ def _call_keyring(method, *args):
 
     worker = threading.Thread(target=invoke, name="uag-keyring", daemon=True)
     worker.start()
-    if not completed.wait(_keyring_timeout()):
+    timeout = _keyring_timeout()
+    if not completed.wait(timeout):
         _KEYRING_TIMED_OUT = True
         raise TimeoutError(
-            "OS keyring operation timed out; using the file backend instead"
+            f"OS keyring did not answer within {timeout:g} seconds, and no other "
+            "key was used. Start again, or set UAGENT_KEYRING_TIMEOUT to more "
+            "seconds."
         )
     error = result.get("error")
     if error is not None:
@@ -161,7 +169,9 @@ def _save_keyring_key(key: bytes) -> str:
             "python-keyring is not installed; install it or use file backend"
         )
     if _KEYRING_TIMED_OUT:
-        raise TimeoutError("OS keyring is unavailable after a previous timeout")
+        raise TimeoutError(
+            "OS keyring did not answer earlier and is not tried again in this process"
+        )
     _call_keyring(
         keyring.set_password,
         KEYRING_SERVICE,
