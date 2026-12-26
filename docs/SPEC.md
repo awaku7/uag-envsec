@@ -1,6 +1,6 @@
 # uag-envsec Specification
 
-**Status:** Current behavior specification for `uag-envsec` 0.1.2\
+**Status:** Current behavior specification for `uag-envsec` 0.1.3\
 **Normative source:** This document describes the released behavior. If behavior changes, update this document, the API reference, and tests in the same change.
 
 The terms **MUST**, **MUST NOT**, **SHOULD**, and **MAY** express requirements for conforming implementations of this version.
@@ -21,7 +21,7 @@ The public Python API is the set exported by `uag_envsec.__init__`. The CLI and 
 
 ## 2. Functional requirements
 
-An implementation conforming to version 0.1.2:
+An implementation conforming to version 0.1.3:
 
 1. MUST encrypt and authenticate text using AES-GCM and MUST reject ciphertext that cannot be authenticated with the selected key.
 
@@ -112,7 +112,7 @@ When available, the optional `keyring` package stores the Base64 representation 
 
 `UAGENT_ENVSEC_KEY_BACKEND` accepts `auto`, `file`, `keyring`, or `os` (`os` is an alias for `keyring`). The default is `file` on Linux and `auto` on other platforms. In `auto` mode, a missing keyring package or unavailable keyring backend may use file storage. Other keyring read/write failures and timeouts fail closed rather than silently switching key sources.
 
-`UAGENT_KEYRING_TIMEOUT` controls the per-operation timeout in seconds. Its default is `3`; values are clamped to the range `0.1` through `30`. A keyring operation that times out makes subsequent keyring operations in that process fail closed.
+`UAGENT_KEYRING_TIMEOUT` controls the per-operation timeout in seconds. Its default is `60`; values are clamped to the range `0.1` through `300`. A keyring operation that times out makes subsequent keyring operations in that process fail closed.
 
 Automatic migration of the default file key to the keyring MUST preserve the existing key used by ciphertext. The keyring value is verified before the legacy key file is removed. Migration is only attempted in `auto` mode; it is not a general-purpose key rotation operation.
 
@@ -167,6 +167,6 @@ The API MUST NOT log or print key bytes. `decrypt_text()` returns plaintext to i
 
 ## 9. Compatibility and conformance
 
-Version 0.1.2 MUST remain able to read supported v0 and v1 envelopes. Version 0 output is the compatibility format for older `uag` releases; version 1 is the default for newly written ciphertext. Any future incompatible envelope MUST use a new explicit version and MUST NOT be silently interpreted as v0.
+Version 0.1.3 MUST remain able to read supported v0 and v1 envelopes. Version 0 output is the compatibility format for older `uag` releases; version 1 is the default for newly written ciphertext. Any future incompatible envelope MUST use a new explicit version and MUST NOT be silently interpreted as v0.
 
 A release conforms to this specification when its exported API and CLI behavior match this document and the automated tests cover the cryptographic formats, key-backend failure behavior, source preservation, overwrite protections, and supported migration paths. The package's CI additionally builds and validates wheel and source distributions.

@@ -239,7 +239,7 @@ before calling the API.
   as an alias for `keyring`). Linux defaults to `file`; other platforms default
   to `auto`.
 - `UAGENT_KEYRING_TIMEOUT`: maximum wait for an OS keyring operation in
-  seconds (default `3`, clamped to `0.1`–`30`).
+  seconds (default `60`, clamped to `0.1`–`300`).
 
 In `auto` mode, keyring support is used when available; if the optional package
 or a keyring backend is absent, the library uses the key file. Keyring access

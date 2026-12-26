@@ -155,7 +155,8 @@ legacy file removed.
 - `UAGENT_ENVSEC_KEY_BACKEND`: `auto`, `file`, `keyring`, or `os` (`os` is an
   alias for `keyring`). Linux defaults to `file`; other platforms default to
   `auto`.
-- `UAGENT_KEYRING_TIMEOUT`: timeout in seconds, clamped to `0.1`–`30`.
+- `UAGENT_KEYRING_TIMEOUT`: timeout in seconds (default `60`), clamped to
+  `0.1`–`300`.
 
 Keyring timeouts and ambiguous access failures fail closed rather than silently
 switching to a different key source. See the README for installation and CLI
